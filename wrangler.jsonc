@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nocoreapi",
+  "account_id": "9185932bae6722f23582d8253998ed4b",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-02",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{"binding":"WORKER_SELF_REFERENCE","service":"nocoreapi"}],
+  "build": {"command":"npm run cf:build"},
+  "d1_databases": [{"binding":"DB","database_name":"nocoreapi","database_id":"73d985f3-6517-4d4f-ab87-42577344ad22","migrations_dir":"d1/migrations"}],
+  "triggers": {"crons":["* * * * *"]},
+  "keep_vars": true
+}

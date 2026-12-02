@@ -1,0 +1,224 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "client"
+}
+datasource db {
+  provider = "sqlite"
+  url = "file:./ncore.db"
+}
+model User {
+  id String @id @default(uuid())
+  tenantId String @unique @default(uuid())
+  email String @unique
+  name String
+  password String
+  role String @default("MERCHANT")
+  verified Boolean @default(false)
+  suspended Boolean @default(false)
+  totpSecret String?
+  totpEnabled Boolean @default(false)
+  totpLastStep BigInt @default(0)
+  createdAt DateTime @default(now())
+}
+model Session {
+  id String @id
+  tenantId String
+  userId String
+  csrf String
+  userAgent String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([tenantId])
+}
+model AuthToken {
+  id String @id
+  userId String
+  kind String
+  expiresAt DateTime
+}
+model Plan {
+  id String @id
+  name String
+  priceSatang Int
+  quota Int
+  stores Int
+}
+model Subscription {
+  tenantId String @id
+  planId String @default("free")
+  expiresAt DateTime?
+}
+model Store {
+  id String @id @default(uuid())
+  tenantId String
+  name String
+  website String @default("")
+  description String @default("")
+  contactEmail String @default("")
+  environment String @default("SANDBOX")
+  active Boolean @default(true)
+  webhookUrl String?
+  webhookSecret String?
+  primaryColor String @default("#6366F1")
+  createdAt DateTime @default(now())
+  @@index([tenantId])
+  @@unique([id, tenantId])
+}
+model BankAccount {
+  id String @id @default(uuid())
+  tenantId String
+  storeId String
+  bank String
+  label String
+  holder String
+  encryptedNumber String
+  encryptedPromptPay String
+  maskedNumber String
+  fingerprint String
+  active Boolean @default(true)
+  minSatang Int @default(100)
+  maxSatang Int @default(10000000)
+  createdAt DateTime @default(now())
+  @@index([tenantId, storeId])
+  @@unique([id, tenantId, storeId])
+}
+model ApiKey {
+  id String @id @default(uuid())
+  tenantId String
+  storeId String
+  name String
+  secretHash String
+  scopes Json @default("[\"payments:read\",\"payments:write\"]")
+  allowedIps Json @default("[]")
+  revoked Boolean @default(false)
+  lastUsedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([tenantId])
+}
+model Payment {
+  id String @id @default(uuid())
+  tenantId String
+  storeId String
+  accountId String
+  fingerprint String
+  reference String
+  baseSatang Int
+  totalSatang Int
+  currency String @default("THB")
+  environment String
+  status String @default("PENDING")
+  checkoutToken String @unique
+  qrPayload String
+  idempotencyKey String
+  requestHash String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  paidAt DateTime?
+  @@unique([storeId, idempotencyKey])
+  @@unique([storeId, reference])
+  @@index([tenantId, createdAt])
+  @@index([status, expiresAt])
+  @@unique([id, tenantId, storeId])
+}
+model AmountLease {
+  fingerprint String
+  totalSatang Int
+  paymentId String @unique
+  availableAt DateTime
+  @@id([fingerprint, totalSatang])
+}
+model BankEvent {
+  id String @id @default(uuid())
+  tenantId String
+  storeId String
+  eventId String
+  environment String
+  source String
+  amountSatang Int
+  fingerprint String
+  occurredAt DateTime
+  result String
+  paymentId String?
+  createdAt DateTime @default(now())
+  @@unique([storeId, eventId])
+  @@index([tenantId])
+}
+model Transaction {
+  id String @id @default(uuid())
+  tenantId String
+  paymentId String @unique
+  eventId String @unique
+  amountSatang Int
+  environment String
+  createdAt DateTime @default(now())
+  @@index([tenantId])
+}
+model WebhookDelivery {
+  id String @id @default(uuid())
+  tenantId String
+  storeId String
+  event String
+  payload String
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAt DateTime @default(now())
+  lockedAt DateTime?
+  responseStatus Int?
+  error String?
+  createdAt DateTime @default(now())
+  @@index([status, nextAt])
+  @@index([tenantId])
+}
+model AuditLog {
+  id String @id @default(uuid())
+  tenantId String
+  actor String
+  action String
+  target String
+  detail String @default("")
+  createdAt DateTime @default(now())
+  @@index([tenantId, createdAt])
+}
+model LoginHistory {
+  id String @id @default(uuid())
+  tenantId String
+  userAgent String
+  success Boolean
+  createdAt DateTime @default(now())
+  @@index([tenantId])
+}
+model Mail {
+  id String @id @default(uuid())
+  encryptedPayload String
+  sent Boolean @default(false)
+  attempts Int @default(0)
+  nextAt DateTime @default(now())
+  lockedAt DateTime?
+  createdAt DateTime @default(now())
+}
+model RateBucket {
+  id String @id
+  count Int @default(1)
+  expiresAt DateTime
+}
+model SupportTicket {
+  id String @id @default(uuid())
+  tenantId String
+  subject String
+  message String
+  status String @default("OPEN")
+  createdAt DateTime @default(now())
+  @@index([tenantId])
+}
+model Notification {
+  id String @id @default(uuid())
+  tenantId String
+  message String
+  read Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([tenantId])
+}
+model Setting {
+  id String @id
+  value String
+}

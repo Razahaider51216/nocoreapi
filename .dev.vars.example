@@ -1,0 +1,4 @@
+LOCAL_DEV=1
+APP_URL=http://localhost:3318
+# Generate with npm run setup. Never put production credentials here.
+MASTER_KEY=

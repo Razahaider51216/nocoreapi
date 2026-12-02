@@ -1,0 +1,12 @@
+import { readFileSync,writeFileSync,existsSync,mkdirSync } from 'node:fs';
+import { resolve,delimiter } from 'node:path';
+import { spawn } from 'node:child_process';
+if(!existsSync('.open-next/worker.js'))throw Error('Run npm run cf:build first.');
+mkdirSync('.local',{recursive:true});
+const config=JSON.parse(readFileSync('wrangler.jsonc','utf8'));delete config.build;
+config.main=resolve(config.main);config.assets.directory=resolve(config.assets.directory);config.d1_databases=config.d1_databases.map(x=>({...x,migrations_dir:resolve(x.migrations_dir)}));
+writeFileSync('.local/wrangler.preview.json',JSON.stringify(config,null,2));
+if(existsSync('.dev.vars'))writeFileSync('.local/.dev.vars',readFileSync('.dev.vars'),{mode:0o600});
+if(process.platform==='win32'&&existsSync('.local/vclibs/msvcp140.dll'))process.env.PATH=resolve('.local/vclibs')+delimiter+process.env.PATH;
+const child=spawn(process.execPath,['node_modules/wrangler/bin/wrangler.js','dev','--config','.local/wrangler.preview.json','--port','3318','--persist-to',resolve('.wrangler/state')],{stdio:'inherit',windowsHide:true,env:process.env});
+child.on('exit',code=>process.exitCode=code??1);
